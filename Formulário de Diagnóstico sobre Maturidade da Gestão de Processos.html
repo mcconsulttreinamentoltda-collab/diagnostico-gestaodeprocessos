@@ -1,0 +1,613 @@
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnóstico de Maturidade em Contratações Públicas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony (Light Stone background, Dark Slate text, Muted Indigo accent) -->
+    <!-- Application Structure Plan: A single-page dashboard. Top section for instructions. Main section is an interactive questionnaire with modules organized into accordions. A final, initially hidden, "Results" section appears after calculation, showing an overall score KPI, a radar chart for module comparison, a bar chart for individual scores, and a dynamic text block with interpretation and an actionable plan. This structure guides the user from data input to insightful output in a clean, step-by-step flow, making a complex assessment feel manageable. -->
+    <!-- Visualization & Content Choices: Report Info: Module scores -> Goal: Compare -> Viz: Radar Chart (Chart.js) -> Interaction: Hover for details -> Justification: Ideal for comparing multiple categories against a center point, showing strengths/weaknesses. Report Info: Individual scores -> Goal: Inform -> Viz: Bar Chart (Chart.js) -> Interaction: Hover -> Justification: Clear, simple representation of individual values. Report Info: Overall score interpretation -> Goal: Inform -> Viz: Dynamic Text Block -> Interaction: None -> Justification: Provides direct qualitative feedback. Report Info: Low-score items -> Goal: Organize -> Viz: HTML List -> Interaction: None -> Justification: Creates a simple, actionable to-do list. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f5f5f4; /* stone-100 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .rating-label {
+            transition: all 0.2s ease-in-out;
+        }
+        .rating-label:hover {
+            transform: scale(1.05);
+        }
+        input:checked + .rating-label {
+            background-color: #4f46e5; /* indigo-600 */
+            color: white;
+            border-color: #4f46e5; /* indigo-600 */
+        }
+        .hidden-module {
+            display: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen">
+
+    <header class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <div class="mb-4">
+                <h1 class="text-3xl font-bold leading-tight text-slate-900">Diagnóstico Interativo de Maturidade</h1>
+                <p class="mt-1 text-slate-600">Avaliação de Processos de Contratações Públicas (Lei 14.133/21)</p>
+            </div>
+            <div class="border-t border-slate-200 pt-4 mt-4 text-sm text-slate-700">
+                <p class="font-semibold text-indigo-700">Desenvolvido por: MC Consultoria e Treinamentos Ltda.</p>
+                <p class="mt-2">
+                    Esta ferramenta interativa foi criada para oferecer um panorama claro e objetivo sobre a maturidade dos processos de contratações em seu município. Ao mapear as práticas atuais, desde o planejamento até a licitação, identificamos gargalos e oportunidades de melhoria. O objetivo é alinhar sua gestão às melhores práticas e às exigências da Lei 14.133/2021, promovendo maior eficiência, transparência e segurança jurídica na aplicação dos recursos públicos.
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8 flex-grow w-full">
+        
+        <section id="identificacao" class="bg-white p-8 rounded-lg shadow-md mb-12">
+            <h2 class="text-2xl font-bold text-slate-900 mb-6">Identificação do Respondente</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label for="prefeitura" class="block text-sm font-medium text-slate-700 mb-1">Prefeitura Municipal</label>
+                    <input type="text" id="prefeituraSearch" placeholder="Digite para buscar..." class="w-full p-2 border border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <select id="prefeitura" name="prefeitura" class="mt-1 w-full p-2 border border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">Selecione a prefeitura</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="setor" class="block text-sm font-medium text-slate-700 mb-1">Seu Setor de Atuação</label>
+                    <select id="setor" name="setor" class="w-full p-2 border border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">Selecione o setor</option>
+                        <option value="Governança">Governança</option>
+                        <option value="Planejamento">Planejamento</option>
+                        <option value="Compras">Compras</option>
+                        <option value="Licitações">Licitações</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="perfil" class="block text-sm font-medium text-slate-700 mb-1">Seu Perfil</label>
+                    <select id="perfil" name="perfil" class="w-full p-2 border border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">Selecione o perfil</option>
+                        <option value="Prefeito(a)">Prefeito(a)</option>
+                        <option value="Secretário(a)">Secretário(a)</option>
+                        <option value="Controlador(a)">Controlador(a)</option>
+                        <option value="Gestor(a)/Coordenador(a) de Planejamento">Gestor(a)/Coordenador(a) de Planejamento</option>
+                        <option value="Agente de Contratação">Agente de Contratação</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section id="modoResposta" class="bg-white p-8 rounded-lg shadow-md mb-12">
+            <h2 class="text-2xl font-bold text-slate-900 mb-4">Modo de Resposta</h2>
+            <p class="mb-4 text-slate-600">Escolha como deseja preencher o diagnóstico.</p>
+            <div class="flex space-x-6">
+                 <div class="flex items-center">
+                    <input type="radio" id="modoTodos" name="modo" value="todos" class="h-4 w-4 text-indigo-600 border-slate-300 focus:ring-indigo-500" checked>
+                    <label for="modoTodos" class="ml-3 block text-sm font-medium text-slate-700">Responder todos os módulos</label>
+                </div>
+                <div class="flex items-center">
+                    <input type="radio" id="modoUnico" name="modo" value="unico" class="h-4 w-4 text-indigo-600 border-slate-300 focus:ring-indigo-500">
+                    <label for="modoUnico" class="ml-3 block text-sm font-medium text-slate-700">Responder apenas um módulo específico</label>
+                </div>
+            </div>
+            <div id="selecaoModuloUnico" class="mt-4 hidden">
+                 <label for="moduloEspecifico" class="block text-sm font-medium text-slate-700 mb-1">Selecione o Módulo</label>
+                 <select id="moduloEspecifico" name="moduloEspecifico" class="w-full md:w-1/3 p-2 border border-slate-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                 </select>
+            </div>
+        </section>
+
+        <section id="questionario">
+            <h2 class="text-2xl font-bold text-slate-900 mb-6">Questionário de Avaliação</h2>
+            
+            <div class="bg-white p-8 rounded-lg shadow-md mb-8">
+                <h3 class="text-xl font-bold text-slate-900 mb-4">Entendendo as Opções de Resposta</h3>
+                <div class="space-y-4 text-slate-700">
+                    <p><strong>1 - Inexistente/Informal:</strong> O processo não existe ou é realizado de forma completamente ad hoc, sem qualquer padronização. As atividades dependem exclusivamente do esforço individual.</p>
+                    <p><strong>2 - Inicial/Reativo:</strong> O processo é executado de forma reativa, geralmente em resposta a problemas urgentes. Existem algumas práticas básicas, mas não são formalizadas ou seguidas de maneira consistente.</p>
+                    <p><strong>3 - Definido:</strong> O processo está documentado e padronizado. Há um procedimento oficial conhecido pelos envolvidos, mas sua execução ainda pode apresentar desvios e não é medida sistematicamente.</p>
+                    <p><strong>4 - Gerenciado:</strong> O processo é gerenciado ativamente. Além de definido, seu desempenho é medido por meio de indicadores (KPIs) e os resultados são acompanhados para ações corretivas.</p>
+                    <p><strong>5 - Otimizado:</strong> O processo está em um ciclo de melhoria contínua. A inovação e a automação são utilizadas para aumentar a eficiência, eficácia e o alinhamento estratégico.</p>
+                </div>
+            </div>
+
+            <form id="maturityForm" class="space-y-4">
+            </form>
+            <div class="mt-8 text-center">
+                <button id="calculateButton" type="button" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:bg-indigo-700 transition-colors disabled:bg-slate-400 disabled:cursor-not-allowed">
+                    Calcular Diagnóstico
+                </button>
+            </div>
+        </section>
+
+        <section id="resultados" class="mt-16 hidden">
+            <h2 class="text-3xl font-bold text-slate-900 mb-8 text-center">Resultados do Diagnóstico</h2>
+
+            <div class="bg-blue-100 border-l-4 border-blue-500 text-blue-800 p-4 rounded-md mb-8" role="alert">
+                <p class="font-bold">Próximos Passos</p>
+                <p>Após a análise dos resultados, por favor, imprima ou salve esta página em formato PDF (Ctrl+P ou Cmd+P > Salvar como PDF) e envie para o e-mail da consultoria. Você também pode usar o botão abaixo para gerar um e-mail automaticamente.</p>
+                <button id="sendEmailButton" class="mt-3 bg-blue-500 text-white font-bold py-2 px-4 rounded hover:bg-blue-600 transition-colors">Enviar Resultado por E-mail</button>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+                <div id="overallScoreContainer" class="bg-white p-6 rounded-lg shadow-md text-center flex flex-col justify-center items-center">
+                    <h3 class="text-lg font-semibold text-slate-600 mb-2">Maturidade Geral</h3>
+                    <p id="overallScore" class="text-6xl font-bold text-indigo-600">0.0</p>
+                    <p id="overallLevel" class="mt-2 text-xl font-medium text-slate-800">Nível não calculado</p>
+                </div>
+                <div id="barChartContainer" class="bg-white p-6 rounded-lg shadow-md lg:col-span-2">
+                    <h3 class="text-lg font-semibold text-slate-600 mb-4 text-center">Pontuação por Módulo</h3>
+                    <div class="chart-container h-64 md:h-80 mx-auto">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-lg shadow-md mb-12">
+                <h3 class="text-xl font-bold text-slate-900 mb-4 text-center">Definição dos Níveis de Maturidade</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr>
+                                <th class="border-b-2 border-slate-200 p-4 text-slate-600 font-bold">Pontuação Média</th>
+                                <th class="border-b-2 border-slate-200 p-4 text-slate-600 font-bold">Nível de Maturidade</th>
+                                <th class="border-b-2 border-slate-200 p-4 text-slate-600 font-bold">Descrição Conceitual</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="hover:bg-slate-50">
+                                <td class="border-b border-slate-200 p-4 font-mono">1.0 - 1.9</td>
+                                <td class="border-b border-slate-200 p-4 font-semibold">Incipiente</td>
+                                <td class="border-b border-slate-200 p-4 text-sm">Processos caóticos ou inexistentes. Altíssimo risco de inconformidade legal, ineficiência e fraude.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="border-b border-slate-200 p-4 font-mono">2.0 - 2.9</td>
+                                <td class="border-b border-slate-200 p-4 font-semibold">Básico</td>
+                                <td class="border-b border-slate-200 p-4 text-sm">Práticas isoladas e reativas. Falta de padronização e formalização, gerando vulnerabilidades.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="border-b border-slate-200 p-4 font-mono">3.0 - 3.9</td>
+                                <td class="border-b border-slate-200 p-4 font-semibold">Intermediário</td>
+                                <td class="border-b border-slate-200 p-4 text-sm">Processos definidos no papel, mas com execução inconsistente. Perda de eficiência por retrabalho.</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="border-b border-slate-200 p-4 font-mono">4.0 - 4.5</td>
+                                <td class="border-b border-slate-200 p-4 font-semibold">Avançado</td>
+                                <td class="border-b border-slate-200 p-4 text-sm">Processos bem executados e medidos. Capacidade de otimizar recursos e tomar decisões com base em dados.</td>
+                            </tr>
+                             <tr class="hover:bg-slate-50">
+                                <td class="border-b border-slate-200 p-4 font-mono">4.6 - 5.0</td>
+                                <td class="border-b border-slate-200 p-4 font-semibold">Excelência</td>
+                                <td class="border-b border-slate-200 p-4 text-sm">Alta eficiência e melhoria contínua. A área de contratações atua de forma estratégica, gerando valor público.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div id="radarChartContainer" class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-lg font-semibold text-slate-600 mb-4 text-center">Análise Comparativa</h3>
+                    <div class="chart-container mx-auto">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-lg font-semibold text-slate-600 mb-2">Análise e Recomendações</h3>
+                    <p id="analysisText" class="text-slate-700 mb-4">Preencha o formulário para ver a análise detalhada.</p>
+                    <h4 class="font-semibold text-slate-800 mt-6 mb-3">Plano de Ação Sugerido:</h4>
+                    <ul id="actionPlan" class="list-disc list-inside space-y-2 text-slate-700">
+                        <li>Preencha o formulário para gerar o plano de ação.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-800 text-white mt-16">
+        <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 text-center">
+            <div class="mb-6">
+                <p class="font-bold">Maurício Carneiro</p>
+                <p class="text-sm text-slate-300">Diretor da MC Consultoria e Treinamentos Ltda</p>
+                <div class="flex flex-wrap justify-center items-center gap-x-4 gap-y-2 mt-2 text-sm">
+                    <span>Telefone: 71 99619-6446</span>
+                    <span class="hidden sm:inline">|</span>
+                    <span>E-mail: mcconsult.treinamentoltda@gmail.com</span>
+                    <span class="hidden sm:inline">|</span>
+                    <span>Instagram: @mcconsult_treinamentos</span>
+                </div>
+            </div>
+            <p class="text-slate-400 italic text-sm">“Pessoas que falham em planejar estão planejando falhar.” (George Hewell)</p>
+        </div>
+    </footer>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const questions = [
+                { id: '1.1', module: 'Governança', text: 'A alta gestão demonstra apoio à modernização da área de contratações, o que se reflete na alocação de recursos adequados (pessoal, tecnologia, orçamento).' },
+                { id: '1.2', module: 'Governança', text: 'Existe uma política de gestão de riscos formalmente documentada e disseminada, com identificação, análise e tratamento dos principais riscos em contratações.' },
+                { id: '1.3', module: 'Governança', text: 'Há programas de capacitação contínua para os servidores da área, alinhados à Lei 14.133/21, cuja eficácia é avaliada periodicamente.' },
+                { id: '1.4', module: 'Governança', text: 'Os sistemas de TI utilizados são integrados, garantindo a integridade dos dados, evitando retrabalho e permitindo a geração de relatórios gerenciais consolidados.' },
+                { id: '1.5', module: 'Governança', text: 'O município possui e utiliza o Plano de Contratações Anual (PCA) como ferramenta central, sendo sua execução monitorada ao longo do ano fiscal.' },
+                
+                { id: '2.1', module: 'Planejamento', text: 'A elaboração do PCA é um processo colaborativo, alinhado ao planejamento orçamentário, e envolve ativamente as unidades demandantes para garantir a acuracidade das informações.' },
+                { id: '2.2', module: 'Planejamento', text: 'A elaboração do Estudo Técnico Preliminar (ETP) é uma prática sistemática, e os artefatos produzidos são submetidos a uma verificação de qualidade antes do avanço do processo.' },
+                { id: '2.3', module: 'Planejamento', text: 'Os ETPs são elaborados com qualidade, envolvendo as áreas técnicas e requisitantes para analisar o problema, os requisitos e as alternativas de mercado de forma aprofundada.' },
+                { id: '2.4', module: 'Planejamento', text: 'A elaboração do Mapa de Riscos é parte integrante do planejamento, e as ações de mitigação propostas são efetivamente monitoradas durante a execução contratual.' },
+                { id: '2.5', module: 'Planejamento', text: 'Os Termos de Referência (TR) ou Projetos Básicos derivam das conclusões do ETP, descrevendo o objeto de forma precisa, suficiente e clara, sem especificações restritivas ou direcionadas.' },
+                { id: '2.6', module: 'Planejamento', text: 'A definição do valor estimado da contratação é baseada em uma ampla pesquisa de preços, seguindo uma metodologia formal que é documentada no processo para fins de controle.' },
+                { id: '2.7', module: 'Planejamento', text: 'Existe um fluxo de processo claro para a tramitação dos artefatos de planejamento (DFD, ETP, TR), com prazos e responsáveis definidos para cada etapa.' },
+
+                { id: '3.1', module: 'Compras', text: 'O setor possui um cadastro de fornecedores unificado e atualizado, que inclui o histórico de desempenho e eventuais sanções aplicadas, servindo de base para futuras contratações.' },
+                { id: '3.2', module: 'Compras', text: 'Os processos de contratação direta (dispensa/inexigibilidade) seguem um rito padronizado e são submetidos à análise jurídica para garantir o correto enquadramento legal e a justificativa de preço.' },
+                { id: '3.3', module: 'Compras', text: 'O setor de compras utiliza sistemas eletrônicos para cotação e dispensas, automatizando a comunicação com fornecedores e o registro das propostas para garantir transparência.' },
+                { id: '3.4', module: 'Compras', text: 'Há uma verificação formal (checklist) que funciona como um ponto de controle de qualidade obrigatório para garantir que a fase de planejamento está completa antes de seguir para a próxima fase.' },
+                { id: '3.5', module: 'Compras', text: 'O setor monitora o desempenho dos fornecedores (prazos, qualidade), e esse monitoramento alimenta um sistema de avaliação que impacta a qualificação do fornecedor no cadastro.' },
+
+                { id: '4.1', module: 'Licitações', text: 'As minutas de Editais e contratos são padronizadas, aprovadas pela assessoria jurídica e revisadas periodicamente para incorporar atualizações legais e lições aprendidas.' },
+                { id: '4.2', module: 'Licitações', text: 'Os processos são conduzidos por Agentes de Contratação designados e capacitados, que atuam com autonomia e seguindo o princípio da segregação de funções.' },
+                { id: '4.3', module: 'Licitações', text: 'O município utiliza, preferencialmente e de forma sistemática, a modalidade de pregão na forma eletrônica para a aquisição de bens e serviços comuns, maximizando a competitividade.' },
+                { id: '4.4', module: 'Licitações', text: 'Todos os atos do processo licitatório são publicados no Portal Nacional de Contratações Públicas (PNCP), garantindo que a informação seja facilmente acessível a qualquer cidadão ou órgão de controle.' },
+                { id: '4.5', module: 'Licitações', text: 'Os critérios de julgamento e os requisitos de habilitação são objetivos e aderentes ao objeto, conforme definidos no edital, promovendo a ampla e justa competição.' },
+                { id: '4.6', module: 'Licitações', text: 'O processo de análise e julgamento de propostas e habilitação é padronizado e rastreável, com todas as decisões e justificativas devidamente registradas nos autos do processo.' },
+                { id: '4.7', module: 'Licitações', text: 'O setor possui um processo formal para receber e julgar recursos e impugnações, e as decisões criam uma base de conhecimento que é utilizada para aprimorar os editais futuros.' },
+            ];
+            
+            const prefeiturasBA = ["Abadia","Abaíra","Abaré","Acajutiba","Adustina","Água Fria","Aiquara","Alagoinhas","Alcobaça","Almadina","Amargosa","Amélia Rodrigues","América Dourada","Anagé","Andaraí","Andorinha","Angical","Anguera","Antas","Antônio Cardoso","Antônio Gonçalves","Aporá","Apuarema","Araças","Aracatu","Araci","Aramari","Arataca","Aratuípe","Aurelino Leal","Baianópolis","Baixa Grande","Banzaê","Barra","Barra da Estiva","Barra do Choça","Barra do Mendes","Barra do Rocha","Barreiras","Barro Alto","Barro Preto","Barrocas","Belmonte","Belo Campo","Biritinga","Boa Nova","Boa Vista do Tupim","Bom Jesus da Lapa","Bom Jesus da Serra","Boninal","Bonito","Boquira","Botuporã","Brejões","Brejolândia","Brotas de Macaúbas","Brumado","Buerarema","Buritirama","Caatiba","Cabaceiras do Paraguaçu","Cachoeira","Caculé","Caém","Caetanos","Caetité","Cafarnaum","Cairu","Caldeirão Grande","Camacan","Camaçari","Camamu","Campo Alegre de Lourdes","Campo Formoso","Canápolis","Canarana","Canavieiras","Candeal","Candeias","Candiba","Cândido Sales","Cansanção","Canudos","Capela do Alto Alegre","Capim Grosso","Caraíbas","Caravelas","Cardeal da Silva","Carinhanha","Casa Nova","Castro Alves","Catolândia","Catu","Caturama","Central","Chorrochó","Cícero Dantas","Cipó","Coaraci","Cocos","Conceição da Feira","Conceição do Almeida","Conceição do Coité","Conceição do Jacuípe","Conde","Condeúba","Contendas do Sincorá","Coração de Maria","Cordeiros","Coribe","Coronel João Sá","Correntina","Cotegipe","Cravolândia","Crisópolis","Cristópolis","Cruz das Almas","Curaçá","Dário Meira","Dias d'Ávila","Dom Basílio","Dom Macedo Costa","Elísio Medrado","Encruzilhada","Entre Rios","Érico Cardoso","Esplanada","Euclides da Cunha","Eunápolis","Fátima","Feira da Mata","Feira de Santana","Filadélfia","Firmino Alves","Floresta Azul","Formosa do Rio Preto","Gandu","Gavião","Gentio do Ouro","Glória","Gongogi","Governador Mangabeira","Guajeru","Guanambi","Guaratinga","Heliópolis","Iaçu","Ibiassucê","Ibicaraí","Ibicoara","Ibicuí","Ibipeba","Ibipitanga","Ibiquera","Ibirapitanga","Ibirapuã","Ibirataia","Ibitiara","Ibititá","Ibotirama","Ichu","Igaporã","Igrapiúna","Iguaí","Ilhéus","Inhambupe","Ipecaetá","Ipiaú","Ipirá","Ipupiara","Irajuba","Iramaia","Iraquara","Irará","Irecê","Itabela","Itaberaba","Itabuna","Itacaré","Itaeté","Itagi","Itagibá","Itagimirim","Itaguaçu da Bahia","Itaju do Colônia","Itajuípe","Itamaraju","Itamari","Itambé","Itanagra","Itanhém","Itaparica","Itapé","Itapebi","Itapeipu","Itapetinga","Itapicuru","Itapitanga","Itaquara","Itarantim","Itatim","Itiruçu","Itiúba","Itororó","Ituaçu","Ituberá","Iuiú","Jaborandi","Jacaraci","Jacobina","Jaguaquara","Jaguarari","Jaguaripe","Jandaíra","Jequié","Jeremoabo","Jiquiriçá","Jitaúna","João Dourado","Juazeiro","Jucuruçu","Jussara","Jussari","Jussiape","Lafaiete Coutinho","Lagoa Real","Laje","Lajedão","Lajedinho","Lajedo do Tabocal","Lamarão","Lapão","Lauro de Freitas","Lençóis","Licínio de Almeida","Livramento de Nossa Senhora","Luís Eduardo Magalhães","Macajuba","Macaúbas","Macururé","Madre de Deus","Maetinga","Maiquinique","Mairi","Malhada","Malhada de Pedras","Manoel Vitorino","Mansidão","Maracás","Maragogipe","Maraú","Marcionílio Souza","Mascote","Mata de São João","Matina","Medeiros Neto","Miguel Calmon","Milagres","Mirangaba","Mirante","Monte Santo","Morpará","Morro do Chapéu","Mortugaba","Mucugê","Mucuri","Mulungu do Morro","Mundo Novo","Muniz Ferreira","Muquém de São Francisco","Muritiba","Mutuípe","Nazaré","Nilo Pe-canha","Nordestina","Nova Canaã","Nova Fátima","Nova Ibiá","Nova Itarana","Nova Redenção","Nova Soure","Nova Viçosa","Novo Horizonte","Novo Triunfo","Olindina","Oliveira dos Brejinhos","Ouriçangas","Ourolândia","Palmas de Monte Alto","Palmeiras","Paramirim","Paratinga","Paripiranga","Pau Brasil","Paulo Afonso","Pé de Serra","Pedrão","Pedro Alexandre","Piatã","Pilão Arcado","Pindaí","Pindobaçu","Pintadas","Piraí do Norte","Piripá","Piritiba","Planaltino","Planalto","Poções","Pojuca","Ponto Novo","Porto Seguro","Potiraguá","Prado","Presidente Dutra","Presidente Jânio Quadros","Presidente Tancredo Neves","Queimadas","Quijingue","Quixabeira","Rafael Jambeiro","Remanso","Retirolândia","Riachão das Neves","Riachão do Jacuípe","Riacho de Santana","Ribeira do Amparo","Ribeira do Pombal","Ribeirão do Largo","Rio de Contas","Rio do Antônio","Rio do Pires","Rio Real","Rodelas","Ruy Barbosa","Salinas da Margarida","Salvador","Santa Bárbara","Santa Brígida","Santa Cruz Cabrália","Santa Cruz da Vitória","Santa Inês","Santa Luzia","Santa Maria da Vitória","Santa Rita de Cássia","Santa Teresinha","Santaluz","Santana","Santanópolis","Santo Amaro","Santo Antônio de Jesus","Santo Estêvão","São Desidério","São Domingos","São Felipe","São Félix","São Félix do Coribe","São Francisco do Conde","São Gabriel","São Gonçalo dos Campos","São José da Vitória","São José do Jacuípe","São Miguel das Matas","São Sebastião do Passé","Sapeaçu","Sátiro Dias","Saubara","Saúde","Seabra","Sebastião Laranjeiras","Senhor do Bonfim","Sento Sé","Serra do Ramalho","Serra Dourada","Serra Preta","Serrinha","Serrolândia","Simões Filho","Sítio do Mato","Sítio do Quinto","Sobradinho","Souto Soares","Tabocas do Brejo Velho","Tanhaçu","Tanque Novo","Tanquinho","Taperoá","Tapiramutá","Teixeira de Freitas","Teodoro Sampaio","Teofilândia","Teolândia","Terra Nova","Tremedal","Tucano","Uauá","Ubaíra","Ubaitaba","Ubatã","Uibaí","Umburanas","Una","Urandi","Uruçuca","Utinga","Valença","Valente","Várzea da Roça","Várzea do Poço","Várzea Nova","Varzedo","Vera Cruz","Vereda","Vitória da Conquista","Wagner","Wanderley","Wenceslau Guimarães","Xique-Xique"];
+            const formContainer = document.getElementById('maturityForm');
+            const calculateButton = document.getElementById('calculateButton');
+            const userAnswers = {};
+            let radarChart, barChart;
+            let finalResults = {};
+
+            const modules = [...new Set(questions.map(q => q.module))];
+            
+            const prefeituraSelect = document.getElementById('prefeitura');
+            const prefeituraSearch = document.getElementById('prefeituraSearch');
+            prefeiturasBA.sort().forEach(nome => {
+                const option = document.createElement('option');
+                option.value = nome;
+                option.textContent = nome;
+                prefeituraSelect.appendChild(option);
+            });
+
+            prefeituraSearch.addEventListener('input', () => {
+                const filter = prefeituraSearch.value.toLowerCase();
+                for (const option of prefeituraSelect.options) {
+                    option.style.display = option.textContent.toLowerCase().includes(filter) ? '' : 'none';
+                }
+            });
+            
+            const moduloEspecificoSelect = document.getElementById('moduloEspecifico');
+            modules.forEach(moduleName => {
+                const option = document.createElement('option');
+                option.value = moduleName;
+                option.textContent = moduleName;
+                moduloEspecificoSelect.appendChild(option);
+            });
+
+            const modoRadios = document.querySelectorAll('input[name="modo"]');
+            modoRadios.forEach(radio => {
+                radio.addEventListener('change', toggleModuleVisibility);
+            });
+            
+            moduloEspecificoSelect.addEventListener('change', toggleModuleVisibility);
+
+            function toggleModuleVisibility() {
+                const modo = document.querySelector('input[name="modo"]:checked').value;
+                const selecaoModuloUnicoDiv = document.getElementById('selecaoModuloUnico');
+                const allModules = formContainer.querySelectorAll('.module-wrapper');
+
+                if (modo === 'unico') {
+                    selecaoModuloUnicoDiv.classList.remove('hidden');
+                    const selectedModule = moduloEspecificoSelect.value;
+                    allModules.forEach(wrapper => {
+                        if (wrapper.dataset.module === selectedModule) {
+                            wrapper.classList.remove('hidden-module');
+                        } else {
+                            wrapper.classList.add('hidden-module');
+                        }
+                    });
+                } else {
+                    selecaoModuloUnicoDiv.classList.add('hidden');
+                    allModules.forEach(wrapper => {
+                        wrapper.classList.remove('hidden-module');
+                    });
+                }
+                checkFormCompleteness();
+            }
+
+            modules.forEach(moduleName => {
+                const accordionWrapper = document.createElement('div');
+                accordionWrapper.className = 'bg-white rounded-lg shadow-md module-wrapper';
+                accordionWrapper.dataset.module = moduleName;
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'w-full text-left p-6 font-bold text-lg text-slate-900 flex justify-between items-center';
+                button.innerHTML = `<span>${moduleName}</span><span class="transform transition-transform duration-300">&#9662;</span>`;
+                
+                const content = document.createElement('div');
+                content.className = 'accordion-content px-6';
+                
+                const questionsForModule = questions.filter(q => q.module === moduleName);
+                questionsForModule.forEach(q => {
+                    const questionDiv = document.createElement('div');
+                    questionDiv.className = 'py-6 border-t border-slate-200';
+                    questionDiv.innerHTML = `<p class="font-medium mb-4">${q.id} - ${q.text}</p>`;
+                    
+                    const ratingDiv = document.createElement('div');
+                    ratingDiv.className = 'flex flex-wrap justify-center gap-2';
+                    
+                    for (let i = 1; i <= 5; i++) {
+                        const input = document.createElement('input');
+                        input.type = 'radio';
+                        input.name = q.id;
+                        input.id = `${q.id}-${i}`;
+                        input.value = i;
+                        input.className = 'sr-only';
+                        input.required = true;
+
+                        const label = document.createElement('label');
+                        label.htmlFor = `${q.id}-${i}`;
+                        label.className = 'rating-label cursor-pointer border-2 border-slate-300 rounded-full w-12 h-12 flex items-center justify-center font-bold text-lg';
+                        label.textContent = i;
+                        
+                        ratingDiv.appendChild(input);
+                        ratingDiv.appendChild(label);
+                    }
+                    questionDiv.appendChild(ratingDiv);
+                    content.appendChild(questionDiv);
+                });
+
+                accordionWrapper.appendChild(button);
+                accordionWrapper.appendChild(content);
+                formContainer.appendChild(accordionWrapper);
+
+                button.addEventListener('click', () => {
+                    const isExpanded = content.style.maxHeight !== '0px';
+                    if (!isExpanded) {
+                        content.style.maxHeight = content.scrollHeight + "px";
+                        button.querySelector('span:last-child').style.transform = 'rotate(180deg)';
+                    } else {
+                        content.style.maxHeight = '0px';
+                        button.querySelector('span:last-child').style.transform = 'rotate(0deg)';
+                    }
+                });
+            });
+
+            calculateButton.disabled = true;
+
+            formContainer.addEventListener('change', (e) => {
+                if (e.target.type === 'radio') {
+                    userAnswers[e.target.name] = parseInt(e.target.value);
+                }
+                checkFormCompleteness();
+            });
+
+            function checkFormCompleteness() {
+                const modo = document.querySelector('input[name="modo"]:checked').value;
+                let requiredQuestions = [];
+
+                if (modo === 'todos') {
+                    requiredQuestions = questions;
+                } else {
+                    const selectedModule = moduloEspecificoSelect.value;
+                    requiredQuestions = questions.filter(q => q.module === selectedModule);
+                }
+                
+                const allAnswered = requiredQuestions.every(q => userAnswers.hasOwnProperty(q.id));
+                calculateButton.disabled = !allAnswered;
+            }
+
+            calculateButton.addEventListener('click', () => {
+                const modo = document.querySelector('input[name="modo"]:checked').value;
+                let modulesToCalculate = [];
+                if (modo === 'todos') {
+                    modulesToCalculate = modules;
+                } else {
+                    modulesToCalculate = [moduloEspecificoSelect.value];
+                }
+
+                const moduleScores = {};
+                let allScores = [];
+
+                modulesToCalculate.forEach(moduleName => {
+                    const moduleQuestions = questions.filter(q => q.module === moduleName);
+                    const totalScore = moduleQuestions.reduce((sum, q) => sum + (userAnswers[q.id] || 0), 0);
+                    moduleScores[moduleName] = totalScore / moduleQuestions.length;
+                    moduleQuestions.forEach(q => allScores.push(userAnswers[q.id] || 0));
+                });
+                
+                const overallScore = allScores.length > 0 ? allScores.reduce((sum, score) => sum + score, 0) / allScores.length : 0;
+                
+                finalResults = {
+                    prefeitura: document.getElementById('prefeitura').value,
+                    setor: document.getElementById('setor').value,
+                    perfil: document.getElementById('perfil').value,
+                    modo: modo,
+                    overallScore: overallScore,
+                    moduleScores: moduleScores,
+                    lowScoringItems: Object.entries(userAnswers)
+                        .filter(([, score]) => score < 3)
+                        .sort((a, b) => a[1] - b[1])
+                        .slice(0, 5)
+                        .map(([questionId]) => questions.find(q => q.id === questionId))
+                };
+
+                displayResults(finalResults);
+                document.getElementById('resultados').classList.remove('hidden');
+                document.getElementById('resultados').scrollIntoView({ behavior: 'smooth' });
+            });
+
+            function getLevelAndAnalysis(score) {
+                if (score < 2.0) return { level: 'Nível Incipiente', text: 'Seus processos são caóticos ou inexistentes, com altíssimo risco de inconformidade legal e ineficiência. Ações urgentes são necessárias para formalizar os fluxos básicos e garantir a conformidade com a Lei 14.133/21.' };
+                if (score < 3.0) return { level: 'Nível Básico', text: 'Existem práticas isoladas, mas falta padronização e formalização. O foco deve ser em mapear, documentar e padronizar os processos-chave como o PCA, ETP e TR para criar uma base sólida.' };
+                if (score < 4.0) return { level: 'Nível Intermediário', text: 'Os processos estão definidos, mas a execução ainda é um desafio. O foco deve ser na gestão da mudança, treinamento dos servidores e no início da medição de desempenho para identificar gargalos.' };
+                if (score < 4.6) return { level: 'Nível Avançado', text: 'Os processos são bem executados e medidos. O foco agora deve ser na integração entre sistemas, na análise de dados para tomada de decisão e na gestão de riscos de forma proativa para otimizar os resultados.' };
+                return { level: 'Nível de Excelência', text: 'Sua organização opera com alta eficiência e está em melhoria contínua. O foco é em inovação, automação avançada e alinhamento estratégico para maximizar a geração de valor público através das contratações.' };
+            }
+
+            function displayResults(results) {
+                const { level, text } = getLevelAndAnalysis(results.overallScore);
+                const answeredModules = Object.keys(results.moduleScores);
+                
+                const overallScoreContainer = document.getElementById('overallScoreContainer');
+                const barChartContainer = document.getElementById('barChartContainer');
+                const radarChartContainer = document.getElementById('radarChartContainer');
+
+                if (answeredModules.length === 1) {
+                    const singleModuleName = answeredModules[0];
+                    const singleModuleScore = results.moduleScores[singleModuleName];
+                    const singleLevel = getLevelAndAnalysis(singleModuleScore).level;
+
+                    overallScoreContainer.querySelector('h3').textContent = `Maturidade do Módulo: ${singleModuleName}`;
+                    document.getElementById('overallScore').textContent = singleModuleScore.toFixed(1);
+                    document.getElementById('overallLevel').textContent = singleLevel;
+                    barChartContainer.style.display = 'none';
+                    radarChartContainer.style.display = 'none';
+                    overallScoreContainer.classList.remove('lg:col-span-1');
+                    overallScoreContainer.classList.add('lg:col-span-3');
+
+                } else {
+                    overallScoreContainer.querySelector('h3').textContent = 'Maturidade Geral';
+                    document.getElementById('overallScore').textContent = results.overallScore.toFixed(1);
+                    document.getElementById('overallLevel').textContent = level;
+                    barChartContainer.style.display = 'block';
+                    radarChartContainer.style.display = 'block';
+                    overallScoreContainer.classList.add('lg:col-span-1');
+                    overallScoreContainer.classList.remove('lg:col-span-3');
+                }
+
+                document.getElementById('analysisText').textContent = text;
+                
+                const actionPlan = document.getElementById('actionPlan');
+                actionPlan.innerHTML = '';
+                if (results.lowScoringItems.length > 0) {
+                    results.lowScoringItems.forEach(question => {
+                        const li = document.createElement('li');
+                        li.textContent = `Priorizar a melhoria do item ${question.id} (${question.module}): "${question.text}"`;
+                        actionPlan.appendChild(li);
+                    });
+                } else {
+                    actionPlan.innerHTML = '<li>Parabéns! Seus processos estão bem definidos. Foque em otimização e melhoria contínua.</li>';
+                }
+
+                if (answeredModules.length > 1) {
+                    const radarCtx = document.getElementById('radarChart').getContext('2d');
+                    if (radarChart) radarChart.destroy();
+                    radarChart = new Chart(radarCtx, {
+                        type: 'radar',
+                        data: {
+                            labels: answeredModules,
+                            datasets: [{
+                                label: 'Maturidade',
+                                data: answeredModules.map(m => results.moduleScores[m]),
+                                backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                                borderColor: 'rgba(79, 70, 229, 1)',
+                                pointBackgroundColor: 'rgba(79, 70, 229, 1)',
+                                pointBorderColor: '#fff',
+                                pointHoverBackgroundColor: '#fff',
+                                pointHoverBorderColor: 'rgba(79, 70, 229, 1)'
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            scales: { r: { beginAtZero: true, max: 5, ticks: { stepSize: 1 } } }
+                        }
+                    });
+
+                    const barCtx = document.getElementById('barChart').getContext('2d');
+                    if (barChart) barChart.destroy();
+                    barChart = new Chart(barCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: answeredModules,
+                            datasets: [{
+                                label: 'Pontuação Média',
+                                data: answeredModules.map(m => results.moduleScores[m].toFixed(1)),
+                                backgroundColor: ['rgba(79, 70, 229, 0.6)','rgba(5, 150, 105, 0.6)','rgba(217, 119, 6, 0.6)','rgba(220, 38, 38, 0.6)'],
+                                borderColor: ['rgba(79, 70, 229, 1)','rgba(5, 150, 105, 1)','rgba(217, 119, 6, 1)','rgba(220, 38, 38, 1)'],
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                            scales: { x: { beginAtZero: true, max: 5 } },
+                            plugins: { legend: { display: false } }
+                        }
+                    });
+                }
+            }
+            
+            document.getElementById('sendEmailButton').addEventListener('click', () => {
+                const subject = `Resultado do Diagnóstico de Maturidade - ${finalResults.prefeitura}`;
+                let body = `Olá, equipe da MC Consultoria,\n\nSegue o resultado do diagnóstico de maturidade em contratações públicas.\n\n`;
+                body += `--- DADOS DE IDENTIFICAÇÃO ---\n`;
+                body += `Prefeitura: ${finalResults.prefeitura}\n`;
+                body += `Setor de Atuação: ${finalResults.setor}\n`;
+                body += `Perfil do Respondente: ${finalResults.perfil}\n\n`;
+                
+                body += `--- RESULTADO DO DIAGNÓSTICO ---\n`;
+                const answeredModules = Object.keys(finalResults.moduleScores);
+                if (answeredModules.length > 1) {
+                    body += `Pontuação Geral: ${finalResults.overallScore.toFixed(1)} - ${getLevelAndAnalysis(finalResults.overallScore).level}\n\n`;
+                }
+                
+                body += `Pontuações por Módulo:\n`;
+                answeredModules.forEach(moduleName => {
+                    const score = finalResults.moduleScores[moduleName];
+                    body += `  - ${moduleName}: ${score.toFixed(1)} (${getLevelAndAnalysis(score).level})\n`;
+                });
+                body += `\n`;
+                
+                body += `--- PLANO DE AÇÃO SUGERIDO ---\n`;
+                if (finalResults.lowScoringItems.length > 0) {
+                    finalResults.lowScoringItems.forEach(q => {
+                        body += `  - Priorizar Item ${q.id} (${q.module}): ${q.text}\n`;
+                    });
+                } else {
+                    body += `  - Nenhum item crítico com baixa pontuação. Focar em melhoria contínua.\n`;
+                }
+                
+                body += `\nAtenciosamente.`;
+
+                const mailtoLink = `mailto:mcconsult.treinamentoltda@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+                window.location.href = mailtoLink;
+            });
+
+            toggleModuleVisibility();
+        });
+    </script>
+</body>
+</html>
